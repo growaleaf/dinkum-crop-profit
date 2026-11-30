@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dinkum Crop Profit Calculator</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+    --neg: #a2555a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="number"] {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    min-width: 140px;
+    flex: 1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+  }
+  td.money.pos {
+    color: var(--accent);
+  }
+  td.money.neg {
+    color: var(--neg);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .planner-result {
+    margin-top: 16px;
+    font-size: 0.95rem;
+  }
+  .planner-result .total {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .planner-note {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 8px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dinkum Crop Profit Calculator</h1>
+  <p class="sub">Every crop's seed cost, sell price and profit per day. Pick a season and plan a planting run below.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="season-select">Season</label>
+        <select id="season-select">
+          <option value="all">All seasons</option>
+        </select>
+      </div>
+    </div>
+    <table id="crop-table">
+      <thead>
+        <tr>
+          <th data-key="name">Crop<span class="arrow"></span></th>
+          <th data-key="season">Season<span class="arrow"></span></th>
+          <th class="num" data-key="daysToGrow">Days<span class="arrow"></span></th>
+          <th data-key="regrowsEveryRaw">Regrow<span class="arrow"></span></th>
+          <th class="num" data-key="seedCost">Seed cost<span class="arrow"></span></th>
+          <th class="num" data-key="sellPrice">Sell price<span class="arrow"></span></th>
+          <th class="num" data-key="profitPerHarvest">Profit / harvest<span class="arrow"></span></th>
+          <th class="num" data-key="profitPerDay">Profit / day<span class="arrow"></span></th>
+        </tr>
+      </thead>
+      <tbody id="crop-tbody"></tbody>
+    </table>
+    <div id="empty-msg" class="empty" style="display:none;">No crops match this filter.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Season planner</h2>
+    <p class="sub" style="margin-bottom:16px;">Pick a season, how many plots you have, and how many days are left &mdash; see total profit per crop for that run.</p>
+    <div class="controls">
+      <div>
+        <label for="planner-season">Season</label>
+        <select id="planner-season"></select>
+      </div>
+      <div>
+        <label for="planner-plots">Plots</label>
+        <input type="number" id="planner-plots" value="4" min="1" step="1">
+      </div>
+      <div>
+        <label for="planner-days">Days available</label>
+        <input type="number" id="planner-days" value="28" min="1" step="1">
+      </div>
+    </div>
+    <table id="planner-table">
+      <thead>
+        <tr>
+          <th>Crop</th>
+          <th class="num">Harvests / plot</th>
+          <th class="num">Profit / plot</th>
+          <th class="num">Total profit (all plots)</th>
+        </tr>
+      </thead>
+      <tbody id="planner-tbody"></tbody>
+    </table>
+    <p class="planner-note">Single-harvest crops are replanted from scratch each time they fit in the days available. Regrow crops are planted once and regrow on the interval the source states; a crop whose regrow interval the source could not state as a number is excluded and marked "see source".</p>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: <a href="https://bloxodes.com/wiki/dinkum/crops" target="_blank" rel="noopener">bloxodes.com/wiki/dinkum/crops</a> (page states "Updated on November 18, 2026"). Fetched 2026-11-30.</p>
+    <p>16 crops parsed, no anomalies. Profit per harvest is sell price minus seed cost; profit per day divides that by days to grow for the first harvest only, so it understates regrow crops, which earn further harvests without buying a new seed &mdash; use the planner above for a season total on those.</p>
+    <p>Seed cost and sell price may change with in-game shop updates or selling location. Single source; verify in game before committing real playtime.</p>
+    <p>Fish and bugs: <a href="https://growaleaf.github.io/dinkum-reference/" target="_blank" rel="noopener">growaleaf.github.io/dinkum-reference</a>.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var seasons = [];
+  CROPS.forEach(function (c) {
+    if (seasons.indexOf(c.season) === -1) seasons.push(c.season);
+  });
+
+  var seasonSelect = document.getElementById("season-select");
+  seasons.forEach(function (s) {
+    var opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    seasonSelect.appendChild(opt);
+  });
+
+  var plannerSeason = document.getElementById("planner-season");
+  seasons.forEach(function (s) {
+    var opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    plannerSeason.appendChild(opt);
+  });
+
+  var tbody = document.getElementById("crop-tbody");
+  var emptyMsg = document.getElementById("empty-msg");
+  var headers = document.querySelectorAll("#crop-table th[data-key]");
+
+  var sortKey = "profitPerDay";
+  var sortDir = -1;
+
+  function currentRows() {
+    var season = seasonSelect.value;
+    var rows = CROPS.filter(function (c) {
+      return season === "all" || c.season === season;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (typeof av === "string") {
+        return sortDir * av.localeCompare(bv);
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function moneyCell(value) {
+    var td = document.createElement("td");
+    td.className = "num money " + (value < 0 ? "neg" : "pos");
+    td.textContent = value;
+    return td;
+  }
+
+  function render() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+      return;
+    }
+    emptyMsg.style.display = "none";
+
+    rows.forEach(function (c) {
+      var tr = document.createElement("tr");
+
+      var tdName = document.createElement("td");
+      tdName.textContent = c.name;
+      tr.appendChild(tdName);
+
+      var tdSeason = document.createElement("td");
+      tdSeason.textContent = c.season;
+      tr.appendChild(tdSeason);
+
+      var tdDays = document.createElement("td");
+      tdDays.className = "num";
+      tdDays.textContent = c.daysToGrow;
+      tr.appendChild(tdDays);
+
+      var tdRegrow = document.createElement("td");
+      tdRegrow.textContent = c.regrowsEveryRaw;
+      tr.appendChild(tdRegrow);
+
+      var tdSeed = document.createElement("td");
+      tdSeed.className = "num";
+      tdSeed.textContent = c.seedCost;
+      tr.appendChild(tdSeed);
+
+      var tdSell = document.createElement("td");
+      tdSell.className = "num";
+      tdSell.textContent = c.sellPrice;
+      tr.appendChild(tdSell);
+
+      tr.appendChild(moneyCell(c.profitPerHarvest));
+      tr.appendChild(moneyCell(c.profitPerDay));
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "name" || key === "season" || key === "regrowsEveryRaw" ? 1 : -1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        h.querySelector(".arrow").textContent = "";
+      });
+      th.classList.add("active");
+      th.querySelector(".arrow").textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  seasonSelect.addEventListener("change", render);
+  render();
+
+  // Planner
+  var plannerPlots = document.getElementById("planner-plots");
+  var plannerDays = document.getElementById("planner-days");
+  var plannerTbody = document.getElementById("planner-tbody");
+
+  function renderPlanner() {
+    var season = plannerSeason.value;
+    var plots = Math.max(1, Math.floor(Number(plannerPlots.value) || 0));
+    var days = Math.max(1, Math.floor(Number(plannerDays.value) || 0));
+
+    var rows = CROPS.filter(function (c) { return c.season === season; });
+    plannerTbody.innerHTML = "";
+
+    rows.forEach(function (c) {
+      var tr = document.createElement("tr");
+
+      var tdName = document.createElement("td");
+      tdName.textContent = c.name;
+      tr.appendChild(tdName);
+
+      var result = computeHarvests(c, days);
+
+      if (result === null) {
+        var tdHarvest = document.createElement("td");
+        tdHarvest.className = "num";
+        tdHarvest.textContent = "see source";
+        tr.appendChild(tdHarvest);
+
+        var tdEmpty1 = document.createElement("td");
+        tdEmpty1.className = "num";
+        tdEmpty1.textContent = "—";
+        tr.appendChild(tdEmpty1);
+
+        var tdEmpty2 = document.createElement("td");
+        tdEmpty2.className = "num";
+        tdEmpty2.textContent = "—";
+        tr.appendChild(tdEmpty2);
+      } else {
+        var tdHarvests = document.createElement("td");
+        tdHarvests.className = "num";
+        tdHarvests.textContent = result.harvests;
+        tr.appendChild(tdHarvests);
+
+        tr.appendChild(moneyCell(result.netProfit));
+        tr.appendChild(moneyCell(result.netProfit * plots));
+      }
+
+      plannerTbody.appendChild(tr);
+    });
+  }
+
+  plannerSeason.addEventListener("change", renderPlanner);
+  plannerPlots.addEventListener("input", renderPlanner);
+  plannerDays.addEventListener("input", renderPlanner);
+  renderPlanner();
+})();
+</script>
+</body>
+</html>
